@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CipherX — Secure File Encryption</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:    #0b0d10;
+      --navy2:   #111520;
+      --navy3:   #181d2a;
+      --gold:    #c9a84c;
+      --gold2:   #e8c96d;
+      --gold-dim:rgba(201,168,76,0.12);
+      --cream:   #f5f0e8;
+      --muted:   rgba(245,240,232,0.42);
+      --border:  rgba(201,168,76,0.18);
+      --success: #4caf8a;
+      --danger:  #e05c5c;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family:'DM Sans',sans-serif; background:var(--navy); color:var(--cream); min-height:100vh; overflow-x:hidden; }
+
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:1.4rem 3.5rem;
+      background:rgba(11,13,16,0.88); backdrop-filter:blur(16px);
+      border-bottom:1px solid rgba(201,168,76,0.08);
+    }
+    .nav-logo { display:flex; align-items:center; gap:0.5rem; font-family:'Playfair Display',serif; font-size:1.2rem; color:var(--cream); letter-spacing:0.03em; text-decoration:none; }
+    .nav-logo .diamond { color:var(--gold); }
+
+    .hero {
+      min-height:100vh; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; text-align:center;
+      padding:8rem 2rem 5rem; position:relative; overflow:hidden;
+      background:radial-gradient(ellipse 80% 60% at 50% 30%, rgba(201,168,76,0.055) 0%, transparent 60%);
+    }
+    .hero-badge {
+      display:inline-flex; align-items:center; gap:0.5rem;
+      font-family:'IBM Plex Mono',monospace; font-size:0.68rem; letter-spacing:0.16em; text-transform:uppercase;
+      color:var(--gold); border:1px solid rgba(201,168,76,0.28); background:rgba(201,168,76,0.06);
+      padding:0.4rem 1.2rem; margin-bottom:2.4rem; position:relative; z-index:1;
+      animation:fadeUp 0.5s ease both;
+    }
+    .hero-badge .dot { width:5px; height:5px; background:var(--gold); border-radius:50%; animation:blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .hero h1 {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(3rem,7vw,6.4rem); font-weight:700; line-height:1.06;
+      color:var(--cream); max-width:840px; position:relative; z-index:1;
+      animation:fadeUp 0.6s 0.08s ease both;
+    }
+    .hero h1 em { font-style:italic; color:var(--gold); }
+    .hero-sub {
+      margin-top:1.8rem; font-size:0.98rem; line-height:1.8; color:var(--muted); max-width:500px;
+      position:relative; z-index:1; animation:fadeUp 0.6s 0.16s ease both;
+    }
+    .hero-cta { margin-top:3rem; position:relative; z-index:1; animation:fadeUp 0.6s 0.24s ease both; }
+    .btn-primary-hero {
+      font-family:'IBM Plex Mono',monospace; font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase;
+      background:var(--gold); color:var(--navy); padding:0.9rem 2.4rem; border:none; cursor:pointer;
+      transition:background 0.2s,transform 0.15s;
+    }
+    .btn-primary-hero:hover { background:var(--gold2); transform:translateY(-2px); }
+    .hero-pills {
+      margin-top:4rem; display:flex; gap:2rem; flex-wrap:wrap; justify-content:center;
+      position:relative; z-index:1; animation:fadeUp 0.6s 0.32s ease both;
+    }
+    .pill { display:flex; align-items:center; gap:0.4rem; font-family:'IBM Plex Mono',monospace; font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+    .pill-dot { width:4px; height:4px; background:var(--gold); border-radius:50%; }
+    .scroll-hint {
+      position:absolute; bottom:2.2rem; left:50%; transform:translateX(-50%);
+      display:flex; flex-direction:column; align-items:center; gap:0.45rem;
+      font-family:'IBM Plex Mono',monospace; font-size:0.55rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
+      animation:fadeUp 1s 0.6s ease both;
+    }
+    .scroll-line { width:1px; height:42px; background:linear-gradient(to bottom,rgba(201,168,76,0.7),transparent); animation:scrollAnim 2s ease-in-out infinite; }
+    @keyframes scrollAnim { 0%{transform:scaleY(0);transform-origin:top;opacity:1} 45%{transform:scaleY(1);transform-origin:top} 50%{transform-origin:bottom} 100%{transform:scaleY(0);transform-origin:bottom;opacity:0} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+    #console-section { background:var(--navy2); border-top:1px solid var(--border); }
+    .console-header {
+      padding:2.5rem 3.5rem 0;
+      border-bottom:1px solid var(--border);
+      background:rgba(17,21,32,0.95);
+      position:sticky; top:73px; z-index:50; backdrop-filter:blur(12px);
+    }
+    .console-title { font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--gold); margin-bottom:0.4rem; }
+    .console-sub { font-size:0.82rem; color:var(--muted); padding-bottom:1.5rem; line-height:1.6; }
+
+    .flow { padding:3rem 3.5rem; max-width:900px; display:flex; flex-direction:column; gap:0; }
+    .step { display:grid; grid-template-columns:48px 1fr; gap:0 1.5rem; position:relative; }
+    .step:not(:last-child) .step-line { position:absolute; left:23px; top:48px; bottom:-2rem; width:1px; background:var(--border); }
+    .step-num {
+      width:48px; height:48px; border-radius:50%;
+      background:var(--gold-dim); border:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center;
+      font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--gold);
+      flex-shrink:0; margin-top:0.1rem; position:relative; z-index:1;
+    }
+    .step.done .step-num { background:var(--gold); color:var(--navy); border-color:var(--gold); }
+    .step-body { padding-bottom:2.5rem; }
+    .step-label { font-family:'IBM Plex Mono',monospace; font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); margin-bottom:0.8rem; display:block; }
+
+    .field { margin-bottom:1.2rem; }
+    label { display:block; font-family:'IBM Plex Mono',monospace; font-size:0.63rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); margin-bottom:0.45rem; }
+    input[type=text], input[type=password] {
+      width:100%; background:var(--navy3); border:1px solid var(--border);
+      color:var(--cream); font-family:'IBM Plex Mono',monospace;
+      font-size:0.78rem; padding:0.72rem 1rem; outline:none; transition:border-color 0.2s;
+    }
+    input:focus { border-color:var(--gold); }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+
+    .file-drop {
+      border:2px dashed var(--border); padding:1.8rem 2rem; text-align:center;
+      cursor:pointer; transition:border-color 0.2s, background 0.2s;
+    }
+    .file-drop:hover { border-color:var(--gold); background:var(--gold-dim); }
+    .file-drop.has-file { border-color:var(--success); border-style:solid; background:rgba(76,175,138,0.05); }
+    .file-drop .di { font-size:1.6rem; opacity:0.35; margin-bottom:0.4rem; }
+    .file-drop p { font-size:0.76rem; color:var(--muted); }
+    .file-drop p strong { color:var(--gold); }
+    .file-drop .file-info { margin-top:0.5rem; color:var(--success); font-family:'IBM Plex Mono',monospace; font-size:0.72rem; }
+
+    .photo-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:0.7rem; }
+    .photo-opt {
+      border:2px solid var(--border); cursor:pointer; transition:all 0.2s;
+      background:var(--navy); aspect-ratio:1;
+      display:flex; align-items:center; justify-content:center; flex-direction:column; gap:0.3rem;
+      font-size:1.8rem; position:relative;
+    }
+    .photo-opt:hover { border-color:var(--gold); transform:translateY(-2px); }
+    .photo-opt.selected { border-color:var(--gold); background:var(--gold-dim); }
+    .photo-opt .pname { font-family:'IBM Plex Mono',monospace; font-size:0.46rem; letter-spacing:0.04em; color:var(--muted); text-transform:uppercase; }
+    .photo-opt.selected::after {
+      content:'✓'; position:absolute; top:3px; right:3px;
+      background:var(--gold); color:var(--navy); width:16px; height:16px;
+      border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-size:0.58rem; font-weight:bold;
+    }
+    .stego-pass-wrap { margin-top:1rem; }
+
+    .encrypt-btn-wrap { margin-top:0.5rem; }
+    .btn-encrypt {
+      width:100%; padding:1.2rem;
+      font-family:'IBM Plex Mono',monospace; font-size:0.8rem; letter-spacing:0.12em; text-transform:uppercase;
+      background:var(--gold); color:var(--navy); border:none; cursor:pointer;
+      transition:background 0.2s, transform 0.15s;
+      display:flex; align-items:center; justify-content:center; gap:0.8rem;
+    }
+    .btn-encrypt:hover { background:var(--gold2); transform:translateY(-1px); }
+    .btn-encrypt:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+    #result-section { display:none; padding:0 3.5rem 4rem; max-width:900px; }
+    .result-header { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--gold); margin-bottom:1.5rem; padding-top:0.5rem; }
+    .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .result-card { background:var(--navy3); border:1px solid var(--border); padding:1.4rem; }
+    .result-card.gold-border { border-color:var(--gold); }
+    .result-card-icon { font-size:2rem; margin-bottom:0.8rem; }
+    .result-card-title { font-family:'IBM Plex Mono',monospace; font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); margin-bottom:0.5rem; }
+    .result-card-name { font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:var(--cream); word-break:break-all; margin-bottom:0.4rem; }
+    .result-card-meta { font-family:'IBM Plex Mono',monospace; font-size:0.65rem; color:var(--muted); line-height:1.7; white-space:pre-line; }
+    .result-card .btn-redown {
+      margin-top:1rem; width:100%;
+      font-family:'IBM Plex Mono',monospace; font-size:0.64rem; letter-spacing:0.08em; text-transform:uppercase;
+      background:transparent; border:1px solid var(--border); color:var(--cream);
+      padding:0.55rem; cursor:pointer; transition:all 0.2s;
+    }
+    .result-card .btn-redown:hover { border-color:var(--gold); color:var(--gold); }
+
+    .notice { font-family:'IBM Plex Mono',monospace; font-size:0.64rem; color:var(--muted); padding:0.8rem 1rem; border-left:3px solid var(--border); margin-top:1rem; line-height:1.9; }
+    .notice strong { color:var(--gold); }
+
+    .progress-wrap { display:none; padding:1.5rem 3.5rem; max-width:900px; }
+    .progress-steps { display:flex; flex-direction:column; gap:0.5rem; }
+    .p-step { display:flex; align-items:center; gap:0.8rem; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; color:var(--muted); padding:0.5rem 0; }
+    .p-step .p-icon { font-size:1rem; width:24px; text-align:center; }
+    .p-step.active { color:var(--gold); }
+    .p-step.done   { color:var(--success); }
+    .p-step.err    { color:var(--danger); }
+
+    @media(max-width:768px){
+      nav { padding:1rem 1.5rem; }
+      .hero h1 { font-size:2.8rem; }
+      .console-header { padding:1.5rem 1.2rem 0; position:static; }
+      .flow { padding:2rem 1.2rem; }
+      #result-section { padding:0 1.2rem 3rem; }
+      .progress-wrap { padding:1rem 1.2rem; }
+      .two-col { grid-template-columns:1fr; }
+      .photo-grid { grid-template-columns:repeat(3,1fr); }
+      .result-grid { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="#"><span class="diamond">◆</span> CipherX</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge"><span class="dot"></span> Sender</div>
+  <h1>Encrypt &amp;<br><em>Secure Your File</em></h1>
+  <p class="hero-sub">Generate keys, set authorized recipient identity, and encrypt your data with military-grade protection.</p>
+  <div class="hero-cta">
+    <button class="btn-primary-hero" onclick="document.getElementById('console-section').scrollIntoView({behavior:'smooth'})">
+      Start Encrypting ↓
+    </button>
+  </div>
+  <div class="hero-pills">
+    <div class="pill"><span class="pill-dot"></span>AES-256-GCM</div>
+    <div class="pill"><span class="pill-dot"></span>RSA-OAEP 2048</div>
+    <div class="pill"><span class="pill-dot"></span>SHA-256 Identity</div>
+    <div class="pill"><span class="pill-dot"></span>HMAC Integrity</div>
+    <div class="pill"><span class="pill-dot"></span>Steganography</div>
+  </div>
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<div id="console-section">
+  <div class="console-header">
+    <div class="console-title">Encryption Console</div>
+    <p class="console-sub">Fill in all steps below, then hit Encrypt — keys are generated automatically and everything downloads at once.</p>
+  </div>
+
+  <div class="flow">
+    <div class="step" id="s1">
+      <div class="step-line"></div>
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <span class="step-label">Recipient Identity</span>
+        <div class="two-col">
+          <div class="field">
+            <label>Authorization</label>
+            <input type="text" id="recipient-id" placeholder="Fill in" oninput="checkStep1()"/>
+          </div>
+          <div class="field">
+            <label>Secret Passphrase</label>
+            <input type="password" id="passphrase" oninput="checkStep1()"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="s2">
+      <div class="step-line"></div>
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <span class="step-label">Upload Plaintext File</span>
+        <div class="file-drop" id="file-drop-zone" onclick="document.getElementById('file-input').click()">
+          <div class="di">⊕</div>
+          <p><strong>Click to select file</strong></p>
+          <p style="font-size:0.7rem;margin-top:0.2rem;opacity:0.5;">Any file type — .txt, .pdf, .docx, etc.</p>
+          <div class="file-info" id="file-info" style="display:none;"></div>
+        </div>
+        <input type="file" id="file-input" style="display:none;" onchange="handleFileSelect(this)"/>
+      </div>
+    </div>
+
+    <div class="step" id="s3">
+      <div class="step-line"></div>
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <span class="step-label">Upload Cover Photo + Set Stego Password</span>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">Upload any photo from your gallery. The private key will be hidden invisibly inside it using steganography. Receiver needs this photo + password to extract the key.</p>
+        <div class="file-drop" id="photo-drop-zone" onclick="document.getElementById('photo-input').click()">
+          <div class="di">🖼️</div>
+          <p><strong>Click to select photo</strong></p>
+          <p style="font-size:0.7rem;margin-top:0.2rem;opacity:0.5;">JPG, PNG, WEBP — min 500×500px recommended</p>
+          <div class="file-info" id="photo-info" style="display:none;"></div>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="handlePhotoSelect(this)"/>
+        <div class="field" style="margin-top:1rem;margin-bottom:0;">
+          <label>Stego Password</label>
+          <input type="password" id="stego-password" placeholder="Password to lock the hidden key — share separately with receiver"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="s4">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <span class="step-label">Generate &amp; Encrypt Everything</span>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1.2rem;line-height:1.6;">One click: generate RSA key pair, encrypt your file, embed key in photo. Two files auto-download.</p>
+        <div class="encrypt-btn-wrap">
+          <button class="btn-encrypt" id="encrypt-btn" onclick="runEncryptAll()">
+            <span>⬡</span> Generate Keys + Encrypt + Download Both Files
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="progress-steps">
+      <div class="p-step" id="ps-keys"><span class="p-icon">◌</span> Generating RSA key pair...</div>
+      <div class="p-step" id="ps-hash"><span class="p-icon">◌</span> Computing identity hash...</div>
+      <div class="p-step" id="ps-enc"><span class="p-icon">◌</span> Encrypting file with AES-256-GCM...</div>
+      <div class="p-step" id="ps-stego"><span class="p-icon">◌</span> Embedding private key in photo (steganography)...</div>
+      <div class="p-step" id="ps-dl"><span class="p-icon">◌</span> Downloading files...</div>
+    </div>
+  </div>
+
+  <div id="result-section">
+    <div class="result-header">✓ Done — Two Files Downloaded</div>
+    <div class="result-grid">
+      <div class="result-card gold-border">
+        <div class="result-card-icon">🔒</div>
+        <div class="result-card-title">Encrypted File</div>
+        <div class="result-card-name" id="res-enc-name"></div>
+        <div class="result-card-meta" id="res-enc-meta"></div>
+        <button class="btn-redown" onclick="redownloadEnc()">⬇ Download Again</button>
+      </div>
+      <div class="result-card gold-border">
+        <div class="result-card-icon">🖼️</div>
+        <div class="result-card-title">Cover Photo (Key Inside)</div>
+        <div class="result-card-name" id="res-photo-name"></div>
+        <div class="result-card-meta" id="res-photo-meta"></div>
+        <button class="btn-redown" onclick="redownloadPhoto()">⬇ Download Again</button>
+      </div>
+    </div>
+    <div class="notice">
+      <strong>Send to receiver:</strong><br/>
+      ① The <strong>.enc file</strong> — via email, drive, or any channel. Safe to intercept, fully encrypted.<br/>
+      ② The <strong>.key file</strong> — send via a DIFFERENT, secure channel (WhatsApp, SMS, in person).<br/>
+      ③ Do NOT send both files through the same channel.
+    </div>
+  </div>
+</div>
+
+<script src="crypto-engine.js"></script>
+<script src="stego-engine.js"></script>
+<script>
+  function checkStep1() {
+    const id = document.getElementById('recipient-id').value.trim();
+    const pw = document.getElementById('passphrase').value.trim();
+    document.getElementById('s1').classList.toggle('done', id.length > 0 && pw.length > 0);
+  }
+
+  let selectedPhoto = null;
+  function handlePhotoSelect(input) {
+    selectedPhoto = input.files[0];
+    if (!selectedPhoto) return;
+    const info = document.getElementById('photo-info');
+    info.textContent = '🖼️ ' + selectedPhoto.name;
+    info.style.display = 'block';
+    document.getElementById('photo-drop-zone').classList.add('has-file');
+    document.getElementById('s3').classList.add('done');
+  }
+
+  let selectedFile = null;
+  function handleFileSelect(input) {
+    selectedFile = input.files[0];
+    if (!selectedFile) return;
+    const size = selectedFile.size > 1024*1024
+      ? (selectedFile.size/1024/1024).toFixed(2)+' MB'
+      : (selectedFile.size/1024).toFixed(1)+' KB';
+    const info = document.getElementById('file-info');
+    info.textContent = `📄 ${selectedFile.name}  (${size})`;
+    info.style.display = 'block';
+    document.getElementById('file-drop-zone').classList.add('has-file');
+    document.getElementById('s2').classList.add('done');
+  }
+
+  function setProgress(id, state) {
+    const el = document.getElementById(id);
+    el.className = 'p-step ' + state;
+    const icons = {active:'⟳', done:'✓', err:'✗', '':'◌'};
+    el.querySelector('.p-icon').textContent = icons[state] || '◌';
+  }
+
+  let _encBlob = null, _encFilename = null;
+  let _photoBlob = null, _photoFilename = null;
+
+  function dlBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+  function redownloadEnc()   { if(_encBlob)   dlBlob(_encBlob,   _encFilename);   }
+  function redownloadPhoto() { if(_photoBlob) dlBlob(_photoBlob, _photoFilename); }
+
+  // ✅ FIX: Safe base64 — pakai loop, bukan spread operator
+  // btoa(String.fromCharCode(...bytes)) crash untuk file > ~100KB
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  async function runEncryptAll() {
+    const identity   = document.getElementById('recipient-id').value.trim();
+    const passphrase = document.getElementById('passphrase').value.trim();
+    const stegoPass  = document.getElementById('stego-password').value.trim();
+    if (!identity)       { alert('Enter Authorization Seed.');        return; }
+    if (!passphrase)     { alert('Enter Secret Passphrase.');         return; }
+    if (!selectedFile)   { alert('Upload a plaintext file first.');   return; }
+    if (!selectedPhoto)  { alert('Upload a cover photo (Step 3).');   return; }
+    if (!stegoPass)      { alert('Enter Stego Password (Step 3).');   return; }
+
+    const btn = document.getElementById('encrypt-btn');
+    btn.disabled = true;
+
+    const pw = document.getElementById('progress-wrap');
+    pw.style.display = 'block';
+    pw.scrollIntoView({behavior:'smooth', block:'center'});
+
+    try {
+      // STEP 1: Generate RSA key pair
+      setProgress('ps-keys','active');
+      const keyPair       = await CryptoEngine.generateRSAKeyPair();
+      const publicKeyStr  = await CryptoEngine.exportPublicKey(keyPair.publicKey);
+      const privateKeyStr = await CryptoEngine.exportPrivateKey(keyPair.privateKey);
+      setProgress('ps-keys','done');
+
+      // STEP 2: Identity hash
+      setProgress('ps-hash','active');
+      const identityHash = await CryptoEngine.hashIdentity(identity, passphrase);
+      setProgress('ps-hash','done');
+
+      // STEP 3: Encrypt file
+      setProgress('ps-enc','active');
+      const arrayBuffer = await selectedFile.arrayBuffer();
+      // ✅ FIX: Pakai fungsi aman, bukan spread operator
+      const base64  = arrayBufferToBase64(arrayBuffer);
+      const payload = JSON.stringify({
+        type: 'file',
+        name: selectedFile.name,
+        mime: selectedFile.type || 'application/octet-stream',
+        data: base64
+      });
+      const encPackage = await CryptoEngine.encryptPackage(payload, publicKeyStr, identityHash);
+      setProgress('ps-enc','done');
+
+      // STEP 4: Hide private key in photo using steganography
+      setProgress('ps-stego','active');
+      const stegoBlob = await StegoEngine.hideInImage(selectedPhoto, privateKeyStr, stegoPass);
+      setProgress('ps-stego','done');
+
+      // STEP 5: Download both
+      setProgress('ps-dl','active');
+      const ts = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+      _encFilename   = `cipherx-${ts}.enc`;
+      _photoFilename = `cipherx-stego-${ts}.png`;
+      _encBlob   = new Blob([encPackage], {type:'text/plain'});
+      _photoBlob = stegoBlob;
+
+      dlBlob(_encBlob, _encFilename);
+      setTimeout(() => dlBlob(_photoBlob, _photoFilename), 800);
+      setProgress('ps-dl','done');
+
+      const encSize = encPackage.length > 1024*1024
+        ? (encPackage.length/1024/1024).toFixed(2)+' MB'
+        : (encPackage.length/1024).toFixed(1)+' KB';
+
+      document.getElementById('res-enc-name').textContent   = _encFilename;
+      document.getElementById('res-enc-meta').textContent   = `Original: ${selectedFile.name}\nSize: ${encSize}`;
+      document.getElementById('res-photo-name').textContent = _photoFilename;
+      document.getElementById('res-photo-meta').textContent = `Key hidden inside photo\nSend via different channel from .enc!`;
+
+      const rs = document.getElementById('result-section');
+      rs.style.display = 'block';
+      setTimeout(() => rs.scrollIntoView({behavior:'smooth'}), 400);
+      document.getElementById('s4').classList.add('done');
+      btn.disabled = false;
+
+    } catch(e) {
+      ['ps-keys','ps-hash','ps-enc','ps-stego','ps-dl'].forEach(id => {
+        if(document.getElementById(id).classList.contains('active'))
+          setProgress(id,'err');
+      });
+      alert('Error: ' + e.message);
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
